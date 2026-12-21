@@ -6,6 +6,9 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 if(NOT WIN32)
   add_compile_definitions(_POSIX_C_SOURCE=200809L _FILE_OFFSET_BITS=64)
+  if(APPLE)
+    add_compile_definitions(_DARWIN_C_SOURCE)   # macOS headers hide mkdtemp and friends under strict POSIX mode
+  endif()
 endif()
 option(PSARC_BUILD_GUI "Build the Qt 6 GUI" OFF)
 # The C tests use POSIX-only calls (mkdtemp, setenv, symlinks), so they are off by default on Windows.
