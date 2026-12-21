@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: vmactions/freebsd-vm@v1
         with:
-          prepare: pkg install -y cmake ninja python3 zlib-ng-compat
+          prepare: pkg install -y cmake ninja python3
           run: |
             cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=OFF
             cmake --build build
