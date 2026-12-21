@@ -102,7 +102,14 @@ static void test_walk_deep_path(void) {
         }
     }
     snprintf(path + n, sizeof path - (size_t)n, "/leaf.txt");
-    FILE *f = fopen(path, "wb"); CHECK(f != NULL); if (f) { fputs("x", f); fclose(f); }
+    FILE *f = fopen(path, "wb");
+    if (!f && errno == ENAMETOOLONG) {                    /* no room for the leaf at the OS limit: put it one level up */
+        path[n] = 0; rmdir(path);
+        while (n > 0 && path[n - 1] != '/') n--;
+        n--; snprintf(path + n, sizeof path - (size_t)n, "/leaf.txt");
+        f = fopen(path, "wb");
+    }
+    CHECK(f != NULL); if (f) { fputs("x", f); fclose(f); }
     int seen = 0;
     CHECK(pio_walk_files(tmpdir, count_cb, &seen) == PSARC_OK);
     CHECK(seen >= 1);
