@@ -93,18 +93,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the CLI in a FreeBSD VM and package it
+      - name: Build the CLI and GUI in a FreeBSD VM and package them
         uses: vmactions/freebsd-vm@v1
         with:
-          prepare: pkg install -y cmake ninja python3
+          prepare: pkg install -y cmake ninja python3 qt6-base
           run: |
-            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=OFF -DPSARC_BUILD_TESTS=OFF
+            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=ON -DPSARC_BUILD_TESTS=OFF
             cmake --build build
             built="$(./build/cli/psarcinator --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
             tag="${GITHUB_REF_NAME:-v$built}"
             case "$GITHUB_REF" in refs/tags/*) test "v$built" = "$tag" || { echo "tag $tag != PSARCINATOR_VERSION $built"; exit 1; } ;; esac
-            d="psarcinator-$tag-freebsd-amd64-cli"
-            mkdir "$d" && cp build/cli/psarcinator LICENSE README.md "$d"/
+            d="psarcinator-$tag-freebsd-amd64"
+            mkdir "$d" && cp build/cli/psarcinator build/gui/psarcinator-gui LICENSE README.md "$d"/
+            echo "The GUI needs the Qt 6 runtime: pkg install qt6-base" > "$d/NOTE-FreeBSD.txt"
             tar czf "$d.tar.gz" "$d"
       - uses: actions/upload-artifact@v4
         with:

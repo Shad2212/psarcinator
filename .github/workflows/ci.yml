@@ -72,8 +72,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: vmactions/freebsd-vm@v1
         with:
-          prepare: pkg install -y cmake ninja python3
+          prepare: pkg install -y cmake ninja python3 qt6-base
           run: |
-            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=OFF
+            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=ON
             cmake --build build
+            export QT_QPA_PLATFORM=offscreen
             ctest --test-dir build --output-on-failure
