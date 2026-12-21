@@ -1,0 +1,17 @@
+PSARC fixture pattern line 0
+PSARC fixture pattern line 1
+PSARC fixture pattern line 2
+PSARC fixture pattern line 3
+PSARC fixture pattern line 4
+PSARC fixture pattern line 5
+PSARC fixture pattern line 6
+PSARC fixture pattern line 7
+PSARC fixture pattern line 8
+PSARC fixture pattern line 9
+PSARC fixture pattern line 10
+PSARC fixture pattern line 11
+PSARC fixture pattern line 12
+PSARC fixture pattern line 13
+PSARC fixture pattern line 14
+PSARC fixture pattern line 15
+PSARC fixture pattern line 16

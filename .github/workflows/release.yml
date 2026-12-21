@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build zlib1g-dev liblzma-dev qt6-base-dev python3
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=ON
+          cmake --build build
+      - name: Check the tag matches PSARCINATOR_VERSION
+        run: |
+          built="$(./build/cli/psarcinator --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+          test "v$built" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != PSARCINATOR_VERSION $built"; exit 1; }
+      - name: Package
+        run: |
+          d="psarcinator-${GITHUB_REF_NAME}-linux-x86_64"
+          mkdir "$d"
+          cp build/cli/psarcinator build/gui/psarcinator-gui LICENSE README.md "$d"/
+          tar czf "$d.tar.gz" "$d"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: psarcinator-*.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: vcpkg install zlib:x64-windows liblzma:x64-windows
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.7.*
+          arch: win64_msvc2019_64
+      - run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DPSARC_BUILD_GUI=ON
+      - run: cmake --build build --config Release
+      - name: Check the tag matches PSARCINATOR_VERSION
+        shell: bash
+        run: |
+          built="$(./build/cli/Release/psarcinator.exe --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+          test "v$built" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != PSARCINATOR_VERSION $built"; exit 1; }
+      - name: Package (Qt and the VC runtime come from windeployqt)
+        shell: pwsh
+        run: |
+          $d = "psarcinator-$env:GITHUB_REF_NAME-windows-x64"
+          New-Item -ItemType Directory $d | Out-Null
+          Copy-Item build/cli/Release/psarcinator.exe, build/gui/Release/psarcinator-gui.exe, LICENSE, README.md $d
+          Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" $d
+          windeployqt --release "$d/psarcinator-gui.exe"
+          Compress-Archive -Path $d -DestinationPath "$d.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: psarcinator-*.zip
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install cmake ninja xz qt@6
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPSARC_BUILD_GUI=ON -DCMAKE_PREFIX_PATH="$(brew --prefix qt@6)"
+      - run: cmake --build build
+      - name: Check the tag matches PSARCINATOR_VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          built="$(./build/cli/psarcinator --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+          test "v$built" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != PSARCINATOR_VERSION $built"; exit 1; }
+      - name: "Bundle Qt into the .app and zip it (unsigned, so the first launch needs right-click then Open)"
+        run: |
+          "$(brew --prefix qt@6)/bin/macdeployqt" build/gui/psarcinator-gui.app
+          d="psarcinator-${GITHUB_REF_NAME}-macos"
+          mkdir "$d" && cp -R build/gui/psarcinator-gui.app build/cli/psarcinator LICENSE README.md "$d"/
+          ditto -c -k --keepParent "$d" "$d.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psarcinator-macos
+          path: psarcinator-*.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: psarcinator-*.zip

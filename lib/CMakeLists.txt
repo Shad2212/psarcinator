@@ -1,0 +1,16 @@
+find_package(ZLIB REQUIRED)
+find_package(LibLZMA REQUIRED)
+add_library(psarc STATIC
+  src/md5.c src/alloc.c src/io.c src/log.c src/codec.c src/blocks.c src/parse.c src/hashrule.c src/reader.c src/model.c src/writer.c src/check.c src/config.c)
+target_include_directories(psarc PUBLIC include PRIVATE src)
+target_link_libraries(psarc PUBLIC ZLIB::ZLIB LibLZMA::LibLZMA)
+if(NOT MSVC)
+  target_compile_options(psarc PRIVATE -Wall -Wextra)
+endif()
+if(WIN32)
+  target_compile_definitions(psarc PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
+include(GNUInstallDirs)
+install(TARGETS psarc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/psarc DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

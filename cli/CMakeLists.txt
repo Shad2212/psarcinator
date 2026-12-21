@@ -1,0 +1,11 @@
+add_executable(psarc-cli main.c args.c cmd_read.c cmd_config.c cmd_write.c cmd_check.c progress.c)
+set_target_properties(psarc-cli PROPERTIES OUTPUT_NAME psarcinator)
+target_link_libraries(psarc-cli PRIVATE psarc)
+if(NOT MSVC)
+  target_compile_options(psarc-cli PRIVATE -Wall -Wextra)
+endif()
+if(WIN32)
+  target_compile_definitions(psarc-cli PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
+install(TARGETS psarc-cli RUNTIME DESTINATION bin)
